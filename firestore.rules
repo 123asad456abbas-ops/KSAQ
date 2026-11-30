@@ -1,0 +1,200 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrapAdmin() {
+      return isSignedIn() &&
+        ('email_verified' in request.auth.token) &&
+        request.auth.token.email_verified == true &&
+        ('email' in request.auth.token) &&
+        request.auth.token.email == '123asad456abbas@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() ||
+        (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidAdminGrant(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.role in ['member', 'admin'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBookmark(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.nohaId is string && isValidId(data.nohaId) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidNoha(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+        data.kalamType is string && data.kalamType.size() >= 1 && data.kalamType.size() <= 40 &&
+        (!('occasion' in data) || (data.occasion is string && data.occasion.size() <= 60)) &&
+        (!('year' in data) || (data.year is string && data.year.size() <= 24)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+        (!('tags' in data) || (data.tags is list && data.tags.size() <= 10 && (data.tags.size() == 0 || data.tags[0] is string))) &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 200 &&
+        (!('thumbnailBase64' in data) || (data.thumbnailBase64 is string && data.thumbnailBase64.size() <= 80000)) &&
+        (!('imageWidth' in data) || (data.imageWidth is int && data.imageWidth >= 0 && data.imageWidth <= 10000)) &&
+        (!('imageHeight' in data) || (data.imageHeight is int && data.imageHeight >= 0 && data.imageHeight <= 10000)) &&
+        (!('compressedSizeBytes' in data) || (data.compressedSizeBytes is int && data.compressedSizeBytes >= 0 && data.compressedSizeBytes <= 1000000)) &&
+        data.status == 'published' &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 80)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNohaPage(data) {
+      return data.nohaId is string && isValidId(data.nohaId) &&
+        (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 960000)) &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 40 &&
+        (!('width' in data) || (data.width is int && data.width >= 0 && data.width <= 10000)) &&
+        (!('height' in data) || (data.height is int && data.height >= 0 && data.height <= 10000)) &&
+        (!('sizeBytes' in data) || (data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 1000000)) &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(adminId) &&
+        incoming().userId == adminId &&
+        incoming().grantedBy == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'grantedBy', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'grantedBy', 'createdAt']) &&
+        isValidAdminGrant(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        (incoming().role == 'member' || (incoming().role == 'admin' && isBootstrapAdmin())) &&
+        isValidUserProfile(incoming());
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().email == existing().email &&
+        (
+          (request.auth.uid == userId &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])) ||
+          (isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /bookmarks/{nohaId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(nohaId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(nohaId) &&
+          request.auth.uid == userId &&
+          incoming().userId == request.auth.uid &&
+          incoming().nohaId == nohaId &&
+          incoming().keys().hasAll(['userId', 'nohaId', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'nohaId', 'createdAt']) &&
+          isValidBookmark(incoming());
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(nohaId) && request.auth.uid == userId;
+      }
+    }
+
+    match /nohas/{nohaId} {
+      allow get: if isSignedIn() && isValidId(nohaId) && (existing().status == 'published' || isAdmin());
+      allow list: if isSignedIn() && (existing().status == 'published' || isAdmin());
+      allow create: if isAdmin() &&
+        isValidId(nohaId) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().keys().hasAll(['title', 'kalamType', 'storagePath', 'status', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'title', 'kalamType', 'occasion', 'year', 'notes', 'tags',
+          'imageUrl', 'storagePath', 'thumbnailBase64', 'imageWidth', 'imageHeight',
+          'compressedSizeBytes', 'status', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidNoha(incoming());
+      allow update: if isAdmin() &&
+        isValidId(nohaId) &&
+        isValidNoha(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'kalamType', 'occasion', 'year', 'notes', 'tags',
+          'imageUrl', 'storagePath', 'thumbnailBase64', 'imageWidth', 'imageHeight',
+          'compressedSizeBytes', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(nohaId);
+    }
+
+    match /noha_pages/{nohaId} {
+      allow get: if isSignedIn() && isValidId(nohaId);
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidId(nohaId) &&
+        incoming().nohaId == nohaId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().keys().hasAll(['nohaId', 'mimeType', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'nohaId', 'imageBase64', 'imageUrl', 'mimeType',
+          'width', 'height', 'sizeBytes', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidNohaPage(incoming());
+      allow update: if isAdmin() &&
+        isValidId(nohaId) &&
+        isValidNohaPage(incoming()) &&
+        incoming().nohaId == existing().nohaId &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'imageBase64', 'imageUrl', 'mimeType', 'width', 'height', 'sizeBytes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(nohaId);
+    }
+  }
+}

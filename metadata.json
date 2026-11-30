@@ -1,0 +1,6 @@
+{
+  "name": "KAQ 313",
+  "description": "Karwan-e-Ameer Qasim — real-time Noha archive, bookmarks, and full-screen kalam image reader for matmi dasta members and admins.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

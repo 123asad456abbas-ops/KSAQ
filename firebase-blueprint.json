@@ -1,0 +1,232 @@
+{
+  "entities": {
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Authoritative admin role marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the admin user."
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "Firebase Auth UID of the admin who granted the role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["userId", "grantedBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered KAQ member profile and role status.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Member display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Member email address (PII restricted to owner and admins)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["member", "admin"],
+          "description": "Role within Karwan-e-Ameer Qasim."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of account creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile or role update."
+        }
+      },
+      "required": ["userId", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "User-scoped bookmark referencing a Noha document.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "nohaId": {
+          "type": "string",
+          "description": "Referenced Noha document ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when bookmarked."
+        }
+      },
+      "required": ["userId", "nohaId", "createdAt"]
+    },
+    "Noha": {
+      "title": "Noha",
+      "description": "Lightweight Noha metadata and preview thumbnail for real-time feed and search.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Noha title or opening line."
+        },
+        "kalamType": {
+          "type": "string",
+          "description": "Category such as Noha, Manqabat, Soz / Salam, or custom tag."
+        },
+        "occasion": {
+          "type": "string",
+          "description": "Optional occasion such as Muharram, Safar, Arbaeen."
+        },
+        "year": {
+          "type": "string",
+          "description": "Optional Hijri or Gregorian year."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional reciter, key, or short performance note."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded search tags (max 10)."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional external image URL."
+        },
+        "storagePath": {
+          "type": "string",
+          "description": "Storage path reference (e.g. noha_pages/{nohaId})."
+        },
+        "thumbnailBase64": {
+          "type": "string",
+          "description": "Optional compact Base64 JPEG preview thumbnail for feed cards."
+        },
+        "imageWidth": {
+          "type": "integer",
+          "description": "Pixel width of the full Noha page."
+        },
+        "imageHeight": {
+          "type": "integer",
+          "description": "Pixel height of the full Noha page."
+        },
+        "compressedSizeBytes": {
+          "type": "integer",
+          "description": "Compressed image byte size."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published"],
+          "description": "Publication state for feed query alignment."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Admin UID who uploaded the Noha."
+        },
+        "createdByName": {
+          "type": "string",
+          "description": "Admin display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["title", "kalamType", "storagePath", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "NohaPage": {
+      "title": "NohaPage",
+      "description": "High-legibility compressed Noha page image payload for the full-screen reader.",
+      "type": "object",
+      "properties": {
+        "nohaId": {
+          "type": "string",
+          "description": "Parent Noha document ID."
+        },
+        "imageBase64": {
+          "type": "string",
+          "description": "Base64-encoded compressed JPEG/WEBP image bytes."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional external image URL."
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "MIME type (image/jpeg or image/webp)."
+        },
+        "width": {
+          "type": "integer",
+          "description": "Image width in pixels."
+        },
+        "height": {
+          "type": "integer",
+          "description": "Image height in pixels."
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "description": "Decoded byte size."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Admin UID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of update."
+        }
+      },
+      "required": ["nohaId", "mimeType", "createdBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Authoritative admin role markers."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Member profiles and role metadata."
+    },
+    "/users/{userId}/bookmarks/{nohaId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "User's bookmarked Nohas."
+    },
+    "/nohas/{nohaId}": {
+      "schema": { "$ref": "#/entities/Noha" },
+      "description": "Noha feed metadata and thumbnails."
+    },
+    "/noha_pages/{nohaId}": {
+      "schema": { "$ref": "#/entities/NohaPage" },
+      "description": "Full-resolution compressed Noha page images."
+    }
+  }
+}

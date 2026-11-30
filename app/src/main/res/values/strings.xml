@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">KAQ 313</string>
+    <string name="brand_short">KAQ</string>
+    <string name="brand_full">Karwan-e-Ameer Qasim</string>
+    <string name="brand_subtitle">Matmi Dasta Kalam Archive</string>
+    <string name="nav_nohas">Nohas</string>
+    <string name="nav_saved">Saved</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_admin">Admin</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="error_auth_missing_config">Google Sign-In configuration missing.</string>
+</resources>
